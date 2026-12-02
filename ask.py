@@ -71,6 +71,9 @@ def main():
         body["to"] = "team"
     if env("SHUV_ESCALATE"):
         body["escalate"] = {"after": seconds(env("SHUV_ESCALATE"))}
+    require_auth = env("SHUV_REQUIRE_AUTH").lower() == "true"
+    if require_auth:
+        body["requireAuthentication"] = True
     # Re-running the same attempt reuses the question instead of asking twice.
     idem = "gha-" + hashlib.sha256("|".join([repo, run, env("GITHUB_RUN_ATTEMPT"), env("GITHUB_JOB"), json.dumps(body, sort_keys=True)]).encode()).hexdigest()[:40]
     status, data = call("POST", f"{api}/v1/shuvs", key, body, {"idempotency-key": idem})
@@ -87,9 +90,13 @@ def main():
             output("answer", answer)
             output("answered-by", reply.get("answeredBy", ""))
             output("timed-out", "true" if reply.get("timedOut") else "false")
+            verified = (reply.get("authentication") or {}).get("method", "")
+            output("verified-by", verified)
             who = f" by {reply['answeredBy']}" if reply.get("answeredBy") else ""
             how = " (nobody answered; default used)" if reply.get("timedOut") else ""
             print(f"Answer: {answer}{who}{how}")
+            if require_auth and not verified and not reply.get("timedOut"):
+                raise SystemExit("::error::The answer came back without verification.")
             if answer.lower() not in passing:
                 raise SystemExit(f"::error::Not approved: {answer}{who}{how}")
             return
