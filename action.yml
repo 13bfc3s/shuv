@@ -30,6 +30,9 @@ inputs:
   escalate:
     description: Also ask your team if you haven't answered in this long, like 5m.
     required: false
+  require-authentication:
+    description: "true: the answer must be confirmed with fingerprint, face or PIN on the phone, or a passkey in the browser."
+    default: "false"
   api:
     description: Shuv API origin.
     default: https://shuv.cloud
@@ -37,6 +40,7 @@ outputs:
   answer: { description: The chosen option (or typed answer), value: "${{ steps.ask.outputs.answer }}" }
   answered-by: { description: Email of whoever answered, value: "${{ steps.ask.outputs.answered-by }}" }
   timed-out: { description: "true when the default was used", value: "${{ steps.ask.outputs.timed-out }}" }
+  verified-by: { description: "How the answer was verified (device_key or passkey), empty if it wasn't", value: "${{ steps.ask.outputs.verified-by }}" }
 runs:
   using: composite
   steps:
@@ -53,4 +57,5 @@ runs:
         SHUV_DEFAULT: ${{ inputs.default }}
         SHUV_TEAM: ${{ inputs.team }}
         SHUV_ESCALATE: ${{ inputs.escalate }}
+        SHUV_REQUIRE_AUTH: ${{ inputs.require-authentication }}
         SHUV_API: ${{ inputs.api }}
