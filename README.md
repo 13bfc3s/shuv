@@ -23,7 +23,7 @@ Outputs: `answer`, `answered-by`, `timed-out`, `verified-by`.
 
 For production deploys, set `require-authentication: true`. The answer must then be confirmed with fingerprint, face or PIN in the
 Shuv app, or a passkey or authenticator code in the browser. `verified-by` says how. The step fails if an answer comes back
-unverified. A `default` recorded at the deadline is never verified, so keep it a safe answer like `Reject`.
+unverified. A `default` recorded at the deadline is never verified, so it must be an answer that stops the job, like `Reject`; a default in `pass-on` is refused before anyone is asked.
 
 ```yaml
 - uses: 13bfc3s/shuv@v1

@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import sys
 import time
 import urllib.error
@@ -44,8 +45,10 @@ def call(method, url, key, body=None, headers=None):
 def output(name, value):
     path = os.environ.get("GITHUB_OUTPUT")
     if path:
+        # A fresh delimiter each time, so no value can end the block early and set other outputs.
+        delimiter = "SHUV_EOF_" + secrets.token_hex(16)
         with open(path, "a", encoding="utf-8") as f:
-            f.write(f"{name}<<SHUV_EOF\n{value}\nSHUV_EOF\n")
+            f.write(f"{name}<<{delimiter}\n{value}\n{delimiter}\n")
 
 
 def message(data):
@@ -74,6 +77,10 @@ def main():
     require_auth = env("SHUV_REQUIRE_AUTH").lower() == "true"
     if require_auth:
         body["requireAuthentication"] = True
+        # Nobody confirms a default, so with require-authentication it may only be an answer that stops the job.
+        if env("SHUV_DEFAULT") and env("SHUV_DEFAULT").lower() in passing:
+            raise SystemExit("::error::With require-authentication, default can't be an answer that lets the job continue "
+                             f"({env('SHUV_DEFAULT')}), because nobody confirms it. Use a rejecting answer or leave default out.")
     # Re-running the same attempt reuses the question instead of asking twice.
     idem = "gha-" + hashlib.sha256("|".join([repo, run, env("GITHUB_RUN_ATTEMPT"), env("GITHUB_JOB"), json.dumps(body, sort_keys=True)]).encode()).hexdigest()[:40]
     status, data = call("POST", f"{api}/v1/shuvs", key, body, {"idempotency-key": idem})
@@ -95,7 +102,8 @@ def main():
             who = f" by {reply['answeredBy']}" if reply.get("answeredBy") else ""
             how = " (nobody answered; default used)" if reply.get("timedOut") else ""
             print(f"Answer: {answer}{who}{how}")
-            if require_auth and not verified and not reply.get("timedOut"):
+            # A timeout default is never verified, so it can't pass a step that requires verification.
+            if require_auth and not verified and (not reply.get("timedOut") or answer.lower() in passing):
                 raise SystemExit("::error::The answer came back without verification.")
             if answer.lower() not in passing:
                 raise SystemExit(f"::error::Not approved: {answer}{who}{how}")
