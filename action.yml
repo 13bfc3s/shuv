@@ -22,7 +22,7 @@ inputs:
     description: How long to wait, like 30m, 2h or 1d (max 7d).
     default: 30m
   default:
-    description: Answer recorded if nobody answers in time. Without it, the step fails at the deadline.
+    description: Answer recorded if nobody answers in time. Without it, the step fails at the deadline. With require-authentication it must be an answer that stops the job, since nobody confirms it.
     required: false
   team:
     description: Ask everyone on your Shuv team (true/false).
